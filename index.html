@@ -1,0 +1,781 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>3D-Студия v3: Прихожая 2702 мм · 3-трек Modus Air Soft</title>
+<style>
+  :root {
+    --background: #f6f4ef;
+    --foreground: #1a1c1e;
+    --card: #ffffff;
+    --border: #ddd7cc;
+    --primary: #8a6234;
+    --primary-foreground: #ffffff;
+    --muted-foreground: #5c636a;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; height: 100%; overflow: hidden; }
+  body { background: var(--background); color: var(--foreground); font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+  .studio-grid { display: grid; grid-template-columns: minmax(0, 1fr) 350px; height: 100vh; width: 100vw; }
+  @media (max-width: 960px) {
+    html, body { overflow: auto; height: auto; }
+    .studio-grid { grid-template-columns: 1fr; height: auto; }
+    .viewport-wrap { height: 65vh !important; min-height: 420px; }
+  }
+  .bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px; padding: 7px 12px; border-bottom: 1px solid var(--border); background: var(--card); }
+  .bar.sub { background: var(--background); padding: 6px 12px; }
+  .grp { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; }
+  .btn-pill {
+    font-size: 11.5px; font-weight: 500; padding: 5px 9px; border-radius: 7px;
+    border: 1px solid var(--border); background: var(--card); color: var(--foreground);
+    cursor: pointer; transition: all .15s ease; white-space: nowrap;
+  }
+  .btn-pill:hover { border-color: var(--primary); }
+  .btn-pill.active { background: var(--primary); color: var(--primary-foreground); border-color: var(--primary); }
+  .btn-accent {
+    font-size: 11.5px; font-weight: 600; padding: 5px 11px; border-radius: 7px;
+    border: 1px solid transparent; background: #2c3531; color: #f6e7c8;
+    cursor: pointer; transition: opacity .15s; white-space: nowrap;
+  }
+  .btn-accent:hover { opacity: 0.9; }
+  .viewport-wrap { position: relative; flex: 1; min-height: 0; overflow: hidden; background: #1b1e22; }
+  #gl { display: block; width: 100%; height: 100%; cursor: grab; }
+  #gl:active { cursor: grabbing; }
+  #overlay { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+  .dim-badge {
+    position: absolute; transform: translate(-50%, -50%); pointer-events: none;
+    font: 600 11px/1 ui-monospace, SFMono-Regular, Menlo, monospace;
+    padding: 3px 6px; border-radius: 5px; white-space: nowrap;
+    background: rgba(20, 22, 24, 0.86); color: #f6e7c8;
+    border: 1px solid rgba(217, 168, 108, 0.6); box-shadow: 0 2px 6px rgba(0,0,0,.28);
+  }
+  .dim-badge.room { background: rgba(255, 252, 246, 0.94); color: #6e4118; border-color: rgba(155, 100, 48, 0.6); }
+  .dim-badge.zone { background: rgba(44, 53, 49, 0.9); color: #eef7f0; border-color: rgba(167, 181, 161, 0.7); font-family: inherit; font-weight: 500; }
+  .swatch { width: 13px; height: 13px; border-radius: 999px; display: inline-block; border: 1px solid rgba(128,128,128,.4); vertical-align: middle; margin-right: 5px; }
+  .scroll-rail { overflow-y: auto; border-left: 1px solid var(--border); background: var(--card); padding: 13px; font-size: 12px; display: flex; flex-direction: column; gap: 10px; }
+  .card-sec { border: 1px solid var(--border); background: var(--background); border-radius: 9px; padding: 10px; }
+  .card-title { font-weight: 700; font-size: 12px; margin-bottom: 6px; color: var(--foreground); }
+  .slider-row { display: grid; grid-template-columns: 1fr auto; gap: 4px 8px; align-items: center; margin-top: 6px; font-size: 11.5px; }
+  .slider-row input[type=range] { grid-column: 1 / -1; width: 100%; accent-color: var(--primary); margin: 0; }
+  .kpi-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; text-align: center; }
+  .kpi-val { font-size: 15px; font-weight: 700; color: var(--primary); }
+  .kpi-lbl { font-size: 10.5px; color: var(--muted-foreground); margin-top: 2px; }
+  .rec-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #ef4444; margin-right: 5px; animation: blink 1s infinite; }
+  @keyframes blink { 0%,100% { opacity: 1; } 50% { opacity: 0.25; } }
+  .hud-cap { position: absolute; left: 10px; bottom: 10px; padding: 5px 10px; border-radius: 7px; font-size: 11px; pointer-events: none; background: rgba(16,18,21,.78); color: #e7e5df; border: 1px solid rgba(255,255,255,.14); }
+  .tour-ban { position: absolute; top: 10px; left: 50%; transform: translateX(-50%); padding: 6px 14px; border-radius: 999px; font-size: 11.5px; font-weight: 600; pointer-events: none; background: rgba(18,22,20,.88); color: #f8f3e8; border: 1px solid rgba(217,168,108,.65); display: none; }
+</style>
+</head>
+<body>
+<div class="studio-grid">
+  <!-- LEFT: 3D VIEWPORT + TOOLBARS -->
+  <div style="display:flex;flex-direction:column;min-width:0;min-height:0;height:100%;">
+    <div class="bar">
+      <div class="grp">
+        <button class="btn-pill active" data-cam="entry">Как на фото</button>
+        <button class="btn-pill" data-cam="inside">Постирочная (1784)</button>
+        <button class="btn-pill" data-cam="coats">Куртки у входа</button>
+        <button class="btn-pill" data-cam="rack">Стеллаж 44 пары</button>
+        <button class="btn-pill" data-cam="outer">Внешний холл</button>
+        <button class="btn-pill" data-cam="iso">Изометрия</button>
+        <button class="btn-pill" data-cam="plan">План 2D</button>
+      </div>
+      <div class="grp">
+        <button id="btn-tour" class="btn-accent">▶ Кинотур 3D</button>
+        <button id="btn-rec" class="btn-pill" title="Записать пролёт камеры в WebM">● Записать</button>
+      </div>
+    </div>
+
+    <div class="bar sub">
+      <div class="grp">
+        <span style="color:var(--muted-foreground);font-weight:600;font-size:11px;">3 двери Modus:</span>
+        <button class="btn-pill active" data-doorpreset="closed">Всё закрыто</button>
+        <button class="btn-pill" data-doorpreset="laundry">Все 3 вправо (1784)</button>
+        <button class="btn-pill" data-doorpreset="coats">Открыть куртки (918)</button>
+        <button class="btn-pill" data-doorpreset="mirror_mid">Зеркало в центр</button>
+        <button id="btn-hide-doors" class="btn-pill">Скрыть двери</button>
+        <button id="btn-door237" class="btn-pill">Входная дверь</button>
+      </div>
+      <div class="grp">
+        <span style="color:var(--muted-foreground);font-size:11px;">Размеры:</span>
+        <button class="btn-pill active" data-dim="off">Выкл</button>
+        <button class="btn-pill" data-dim="room">Стены</button>
+        <button class="btn-pill" data-dim="furn">Мебель v3</button>
+      </div>
+    </div>
+
+    <div class="viewport-wrap" id="stage">
+      <canvas id="gl"></canvas>
+      <div id="overlay"></div>
+      <div class="hud-cap"><span id="hud-caption">ЛКМ — вращать · ПКМ / Shift+ЛКМ — сдвиг · Колесо — зум · Двигайте 3 двери ползунками справа</span></div>
+      <div id="tour-banner" class="tour-ban">Кинотур…</div>
+    </div>
+  </div>
+
+  <!-- RIGHT: CONFIGURATOR RAIL -->
+  <aside class="scroll-rail">
+    <div>
+      <div style="text-transform:uppercase;letter-spacing:.06em;color:var(--primary);font-size:10.5px;font-weight:700;">Проект прихожей · Редакция v3 (09.12.2026)</div>
+      <h1 style="font-size:15px;font-weight:700;margin:3px 0 4px;">Прихожая 2702 мм · 3-трек Modus Air Soft</h1>
+      <p style="color:var(--muted-foreground);margin:0;line-height:1.4;font-size:11.5px;">
+        Полный проём <b>2702 мм</b> закрывают 3 взаимозаменяемые подвесные двери без порога (918×2660): <b>2× АКП 4 мм «Кашемир»</b> + <b>1× Зеркало 4 мм</b> в пол. Глубина <b>650 мм</b> (до выключателя 250 мм).
+      </p>
+    </div>
+
+    <!-- Live 3-door sliders -->
+    <div class="card-sec">
+      <div class="card-title">Живое управление 3 дверями (треки 1–3)</div>
+      <div class="slider-row">
+        <span><b>Трек 1 (передний):</b> Зеркало 4 мм</span>
+        <span id="lbl-d1" style="font-family:monospace;color:var(--primary);font-weight:700;">1784 мм</span>
+        <input id="sl-d1" type="range" min="0" max="1784" step="2" value="1784">
+      </div>
+      <div class="slider-row">
+        <span><b>Трек 2 (средний):</b> АКП 4 мм Кашемир</span>
+        <span id="lbl-d2" style="font-family:monospace;color:var(--primary);font-weight:700;">892 мм</span>
+        <input id="sl-d2" type="range" min="0" max="1784" step="2" value="892">
+      </div>
+      <div class="slider-row">
+        <span><b>Трек 3 (задний):</b> АКП 4 мм Кашемир</span>
+        <span id="lbl-d3" style="font-family:monospace;color:var(--primary);font-weight:700;">0 мм</span>
+        <input id="sl-d3" type="range" min="0" max="1784" step="2" value="0">
+      </div>
+      <div style="margin-top:6px;font-size:10.5px;color:var(--muted-foreground);line-height:1.35;">
+        Любая дверь свободно ездит по всей ширине 2702 мм. Когда все 3 сдвинуты вправо на 1784 мм — зеркало остаётся спереди, а проход к стиралке 100% открыт!
+      </div>
+    </div>
+
+    <div class="kpi-grid">
+      <div class="card-sec" style="padding:7px 4px;"><div class="kpi-val">1784</div><div class="kpi-lbl">мм проход СМ</div></div>
+      <div class="card-sec" style="padding:7px 4px;"><div class="kpi-val">21 / 30</div><div class="kpi-lbl">кг (АКП/Зерк)</div></div>
+      <div class="card-sec" style="padding:7px 4px;"><div class="kpi-val">0 мм</div><div class="kpi-lbl">порог на полу</div></div>
+    </div>
+
+    <div class="card-sec">
+      <div class="card-title">Цвет 2 дверей АКП и корпуса</div>
+      <div style="display:flex;flex-direction:column;gap:5px;" id="style-btns">
+        <button class="btn-pill active" style="text-align:left;display:flex;justify-content:space-between;" data-style="cashmere">
+          <span><span class="swatch" style="background:#d8cfc0"></span><b>Кашемир и Дуб (утв. v3)</b></span>
+          <span style="opacity:.7;font-size:10.5px;">U702 + H1180</span>
+        </button>
+        <button class="btn-pill" style="text-align:left;display:flex;justify-content:space-between;" data-style="sage">
+          <span><span class="swatch" style="background:#93a48d"></span><b>Шалфей</b></span>
+          <span style="opacity:.7;font-size:10.5px;">резерв в тон холла</span>
+        </button>
+        <button class="btn-pill" style="text-align:left;display:flex;justify-content:space-between;" data-style="graphite">
+          <span><span class="swatch" style="background:#3e4349"></span><b>Графит и Орех</b></span>
+          <span style="opacity:.7;font-size:10.5px;">контраст</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="card-sec">
+      <div class="card-title">Свет, потолок и холл</div>
+      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:5px;margin-bottom:7px;" id="light-btns">
+        <button class="btn-pill active" data-light="evening">Вечер LED</button>
+        <button class="btn-pill" data-light="day">Дневной</button>
+        <button class="btn-pill" data-light="night">Ночной</button>
+      </div>
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:11px;color:var(--muted-foreground);">
+        <span>Потолок</span>
+        <input id="ceil-slider" type="range" min="0" max="1" step="0.01" value="1" style="width:130px;accent-color:var(--primary);">
+        <button id="btn-outer-tog" class="btn-pill active" style="padding:3px 7px;">Внешний холл</button>
+      </div>
+    </div>
+
+    <div class="card-sec">
+      <div class="card-title">Параметры компоновки v3 (по замерам)</div>
+      <ul style="margin:0;padding-left:16px;color:var(--muted-foreground);line-height:1.45;font-size:11px;">
+        <li><b>Глубина 650 мм</b> = 120 мм (3 трека MS 184) + <b>530 мм</b> внутри (полноценная продольная штанга под пуховики!).</li>
+        <li><b>Справа до выключателя:</b> 900 − 650 = <b>250 мм</b>; до наличника двери <b>619 мм</b>; настенное зеркало убрано.</li>
+        <li><b>Секция у входа (1151 мм):</b> М4 одежда <b>700 мм</b> (штанга 668 мм, ~10 курток) + М1 обувной стеллаж <b>451 мм</b> (без распашных фасадов).</li>
+        <li><b>Постирочная (1551 мм):</b> высокая сушка <b>782–822 мм</b> (4 прутка, 2 полки PUR), штанга 869 мм, стеллаж М3 <b>980 мм</b> (44 пары, зазор 12 мм до трека).</li>
+      </ul>
+    </div>
+  </aside>
+</div>
+
+<script>
+(() => {
+  const canvas = document.getElementById('gl');
+  const stage = document.getElementById('stage');
+  const overlay = document.getElementById('overlay');
+  const gl = canvas.getContext('webgl', { antialias: true, preserveDrawingBuffer: true, alpha: false });
+  if (!gl) { stage.innerHTML = '<div style="padding:24px;color:#fff">WebGL недоступен</div>'; return; }
+
+  const VS = `
+    attribute vec3 aPos; attribute vec3 aNorm; attribute vec2 aUV;
+    uniform mat4 uMVP; uniform mat4 uModel;
+    varying vec3 vWorldPos; varying vec3 vWorldNorm; varying vec2 vUV;
+    void main() {
+      vec4 wp = uModel * vec4(aPos, 1.0);
+      vWorldPos = wp.xyz; vWorldNorm = normalize(mat3(uModel) * aNorm); vUV = aUV;
+      gl_Position = uMVP * wp;
+    }
+  `;
+
+  const FS = `
+    precision mediump float;
+    varying vec3 vWorldPos; varying vec3 vWorldNorm; varying vec2 vUV;
+    uniform vec3 uColor; uniform vec3 uEmissive; uniform float uRoughness; uniform float uMetal; uniform float uAlpha;
+    uniform float uTexMode; // 0=solid, 1=oak, 2=floor, 3=tile, 4=fluted, 5=art, 6=washer, 7=mirror_door
+    uniform vec3 uCamPos; uniform vec3 uAmbient; uniform float uLedPower;
+    uniform vec3 uLightPos[4]; uniform vec3 uLightCol[4]; uniform float uLightRad[4];
+
+    float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+
+    vec3 proceduralColor(vec3 base, float mode, vec2 uv, vec3 wp) {
+      if (mode < 0.5) return base;
+      if (mode < 1.5) {
+        float g = sin(uv.y * 45.0 + sin(uv.x * 12.0) * 1.4) * 0.5 + 0.5;
+        float g2 = sin(uv.y * 120.0 + uv.x * 4.0) * 0.5 + 0.5;
+        return base * (0.90 + 0.12 * g + 0.04 * g2);
+      }
+      if (mode < 2.5) {
+        float px = floor(wp.x / 0.19), off = mod(px, 3.0) * 0.41, pz = floor((wp.z + off) / 1.21);
+        float fx = fract(wp.x / 0.19), fz = fract((wp.z + off) / 1.21);
+        float seam = (fx < 0.025 || fz < 0.008) ? 0.72 : 1.0;
+        float tone = 0.90 + 0.16 * hash(vec2(px, pz));
+        float grain = 0.96 + 0.08 * sin(wp.z * 28.0 + px * 7.0);
+        return base * tone * grain * seam;
+      }
+      if (mode < 3.5) {
+        float fx = fract(wp.x / 0.45), fz = fract(wp.z / 0.45);
+        float grout = (fx < 0.022 || fz < 0.022) ? 0.76 : 1.0;
+        return base * grout * (0.96 + 0.05 * hash(floor(wp.xz / 0.45)));
+      }
+      if (mode < 4.5) {
+        float rib = sin(wp.x * 175.0 + wp.z * 175.0);
+        return mix(base * 0.48, base * 1.08, smoothstep(-0.35, 0.25, rib));
+      }
+      if (mode < 5.5) {
+        vec3 bg = vec3(0.93,0.91,0.86), sage = vec3(0.45,0.52,0.40), sand = vec3(0.76,0.72,0.65), slate = vec3(0.54,0.56,0.57);
+        vec3 col = bg;
+        if (uv.x > 0.12 && uv.x < 0.60 && uv.y < 0.62) {
+          float dx = (uv.x - 0.36)/0.24, dy = max(0.0, (uv.y - 0.36)/0.26);
+          if (dx*dx + dy*dy < 1.0) col = sage;
+        }
+        if (uv.x > 0.54 && uv.x < 0.92 && uv.y < 0.40) {
+          float dx = (uv.x - 0.73)/0.19, dy = max(0.0, (uv.y - 0.20)/0.20);
+          if (dx*dx + dy*dy < 1.0) col = slate;
+        }
+        if (length((uv - vec2(0.38,0.82))*vec2(1.0,1.35)) < 0.22) col = sand;
+        if (length((uv - vec2(0.84,0.73))*vec2(1.0,1.35)) < 0.16) col = sage * 0.88;
+        return col;
+      }
+      if (mode < 6.5) {
+        float d = length((uv - vec2(0.5, 0.44)) * vec2(1.0, 1.35));
+        if (d < 0.22) return vec3(0.11, 0.14, 0.17);
+        if (d < 0.31) return vec3(0.72, 0.75, 0.78);
+        if (uv.y > 0.84 && uv.x > 0.06 && uv.x < 0.94) return vec3(0.18, 0.20, 0.23);
+        return base;
+      }
+      // 7: Full-height silver mirror with architectural hallway reflection gradient & diagonal sheen
+      vec3 refl = mix(vec3(0.72, 0.64, 0.54), vec3(0.86, 0.88, 0.90), smoothstep(0.08, 0.35, uv.y));
+      refl = mix(refl, vec3(0.95, 0.94, 0.91), smoothstep(0.72, 0.96, uv.y));
+      float diag = exp(-pow((uv.x * 0.85 - uv.y * 0.55 + 0.18) * 7.0, 2.0));
+      float diag2 = exp(-pow((uv.x * 0.85 - uv.y * 0.55 - 0.12) * 14.0, 2.0));
+      return refl + vec3(0.14, 0.15, 0.16) * diag + vec3(0.09) * diag2;
+    }
+
+    void main() {
+      vec3 N = normalize(vWorldNorm), V = normalize(uCamPos - vWorldPos);
+      vec3 albedo = proceduralColor(uColor, uTexMode, vUV, vWorldPos);
+      float ao = 0.78 + 0.14 * smoothstep(0.0, 0.18, vWorldPos.y) + 0.08 * smoothstep(2.74, 2.52, vWorldPos.y);
+      vec3 color = albedo * mix(uAmbient * 0.74, uAmbient * 1.12, N.y * 0.5 + 0.5) * ao;
+      for (int i = 0; i < 4; i++) {
+        vec3 Lvec = uLightPos[i] - vWorldPos;
+        float dist = length(Lvec); vec3 L = Lvec / max(dist, 0.001);
+        float att = 1.0 / (1.0 + (dist * dist) / max(uLightRad[i], 0.1));
+        float NdotL = max(dot(N, L), 0.0), wrap = max((dot(N, L) + 0.28) / 1.28, 0.0);
+        vec3 H = normalize(L + V);
+        float shin = mix(64.0, 6.0, clamp(uRoughness, 0.05, 1.0));
+        float spec = pow(max(dot(N, H), 0.0), shin) * mix(0.28, 0.04, uRoughness) * (1.0 + uMetal * 1.6);
+        vec3 lcol = uLightCol[i] * (i >= 1 ? uLedPower : 1.0);
+        color += (albedo * wrap * 0.78 + vec3(spec) * NdotL) * lcol * att;
+      }
+      if (uMetal > 0.75) {
+        float fres = pow(1.0 - max(dot(N, V), 0.0), 2.5);
+        color = mix(color, vec3(0.88, 0.90, 0.92), 0.28 + 0.42 * fres);
+      }
+      color += uEmissive * uLedPower;
+      color = (color * (2.51 * color + 0.03)) / (color * (2.43 * color + 0.59) + 0.14);
+      gl_FragColor = vec4(pow(clamp(color, 0.0, 1.0), vec3(1.0 / 2.2)), uAlpha);
+    }
+  `;
+
+  function compile(type, src) {
+    const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s);
+    if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s));
+    return s;
+  }
+  const prog = gl.createProgram();
+  gl.attachShader(prog, compile(gl.VERTEX_SHADER, VS));
+  gl.attachShader(prog, compile(gl.FRAGMENT_SHADER, FS));
+  gl.linkProgram(prog); gl.useProgram(prog);
+  const loc = Object.fromEntries(
+    ['aPos','aNorm','aUV'].map(k => [k, gl.getAttribLocation(prog, k)]).concat(
+    ['uMVP','uModel','uColor','uEmissive','uRoughness','uMetal','uAlpha','uTexMode','uCamPos','uAmbient','uLedPower','uLightPos','uLightCol','uLightRad']
+      .map(k => [k, gl.getUniformLocation(prog, k)]))
+  );
+
+  const CUBE_DATA = new Float32Array([
+    -0.5,-0.5, 0.5, 0,0,1, 0,0,  0.5,-0.5, 0.5, 0,0,1, 1,0,  0.5, 0.5, 0.5, 0,0,1, 1,1,
+    -0.5,-0.5, 0.5, 0,0,1, 0,0,  0.5, 0.5, 0.5, 0,0,1, 1,1, -0.5, 0.5, 0.5, 0,0,1, 0,1,
+     0.5,-0.5,-0.5, 0,0,-1, 0,0, -0.5,-0.5,-0.5, 0,0,-1, 1,0, -0.5, 0.5,-0.5, 0,0,-1, 1,1,
+     0.5,-0.5,-0.5, 0,0,-1, 0,0, -0.5, 0.5,-0.5, 0,0,-1, 1,1,  0.5, 0.5,-0.5, 0,0,-1, 0,1,
+     0.5,-0.5, 0.5, 1,0,0, 0,0,  0.5,-0.5,-0.5, 1,0,0, 1,0,  0.5, 0.5,-0.5, 1,0,0, 1,1,
+     0.5,-0.5, 0.5, 1,0,0, 0,0,  0.5, 0.5,-0.5, 1,0,0, 1,1,  0.5, 0.5, 0.5, 1,0,0, 0,1,
+    -0.5,-0.5,-0.5,-1,0,0, 0,0, -0.5,-0.5, 0.5,-1,0,0, 1,0, -0.5, 0.5, 0.5,-1,0,0, 1,1,
+    -0.5,-0.5,-0.5,-1,0,0, 0,0, -0.5, 0.5, 0.5,-1,0,0, 1,1, -0.5, 0.5,-0.5,-1,0,0, 0,1,
+    -0.5, 0.5, 0.5, 0,1,0, 0,0,  0.5, 0.5, 0.5, 0,1,0, 1,0,  0.5, 0.5,-0.5, 0,1,0, 1,1,
+    -0.5, 0.5, 0.5, 0,1,0, 0,0,  0.5, 0.5,-0.5, 0,1,0, 1,1, -0.5, 0.5,-0.5, 0,1,0, 0,1,
+    -0.5,-0.5,-0.5, 0,-1,0, 0,0,  0.5,-0.5,-0.5, 0,-1,0, 1,0,  0.5,-0.5, 0.5, 0,-1,0, 1,1,
+    -0.5,-0.5,-0.5, 0,-1,0, 0,0,  0.5,-0.5, 0.5, 0,-1,0, 1,1, -0.5,-0.5, 0.5, 0,-1,0, 0,1,
+  ]);
+  const vbo = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, vbo); gl.bufferData(gl.ARRAY_BUFFER, CUBE_DATA, gl.STATIC_DRAW);
+  gl.enableVertexAttribArray(loc.aPos); gl.vertexAttribPointer(loc.aPos, 3, gl.FLOAT, false, 32, 0);
+  gl.enableVertexAttribArray(loc.aNorm); gl.vertexAttribPointer(loc.aNorm, 3, gl.FLOAT, false, 32, 12);
+  gl.enableVertexAttribArray(loc.aUV); gl.vertexAttribPointer(loc.aUV, 2, gl.FLOAT, false, 32, 24);
+
+  const mat4Id = () => new Float32Array([1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1]);
+  function mat4Mul(a,b){const o=new Float32Array(16);for(let c=0;c<4;c++)for(let r=0;r<4;r++)o[c*4+r]=a[r]*b[c*4]+a[4+r]*b[c*4+1]+a[8+r]*b[c*4+2]+a[12+r]*b[c*4+3];return o;}
+  function mat4Persp(f,a,n,fa){const t=1/Math.tan(f*Math.PI/360),nf=1/(n-fa);return new Float32Array([t/a,0,0,0,0,t,0,0,0,0,(fa+n)*nf,-1,0,0,2*fa*n*nf,0]);}
+  function mat4Ortho(l,r,b,t,n,f){return new Float32Array([2/(r-l),0,0,0,0,2/(t-b),0,0,0,0,-2/(f-n),0,-(r+l)/(r-l),-(t+b)/(t-b),-(f+n)/(f-n),1]);}
+  function mat4LookAt(e,t,u){let zx=e[0]-t[0],zy=e[1]-t[1],zz=e[2]-t[2],zl=Math.hypot(zx,zy,zz)||1;zx/=zl;zy/=zl;zz/=zl;let xx=u[1]*zz-u[2]*zy,xy=u[2]*zx-u[0]*zz,xz=u[0]*zy-u[1]*zx,xl=Math.hypot(xx,xy,xz)||1;xx/=xl;xy/=xl;xz/=xl;let yx=zy*xz-zz*xy,yy=zz*xx-zx*xz,yz=zx*xy-zy*xx;return new Float32Array([xx,yx,zx,0,xy,yy,zy,0,xz,yz,zz,0,-(xx*e[0]+xy*e[1]+xz*e[2]),-(yx*e[0]+yy*e[1]+yz*e[2]),-(zx*e[0]+zy*e[1]+zz*e[2]),1]);}
+  function mat4TRS(tx,ty,tz,ry,sx,sy,sz){const c=Math.cos(ry),s=Math.sin(ry);return new Float32Array([c*sx,0,-s*sx,0,0,sy,0,0,s*sz,0,c*sz,0,tx,ty,tz,1]);}
+
+  // EXACT v3 ROOM & WARDROBE DIMENSIONS (meters)
+  const R = {
+    W1: 1.551, D1: 1.069, W2: 1.151, XR: 2.702, H: 2.728, LL: 2.381, CD: 1.269,
+    DOOR0: 2.338, DOORW: 0.960, DOORH: 2.100, YEND: 3.85,
+    DEPTH: 0.650, TRACK_D: 0.120, INT_D: 0.530, SWITCH_Z: 1.069 + 0.900, // 1.969 (250 mm clear of facade!)
+    W_M1: 0.451, W_M4: 0.700, DOOR_W: 0.918, DOOR_H: 2.660
+  };
+  const YF = R.D1 + R.DEPTH;        // 1.719
+  const YI = YF - R.TRACK_D;        // 1.599
+  const X_M1_1 = R.W1 + R.W_M1;     // 2.002
+
+  const STYLES = {
+    cashmere: { facade: [0.85, 0.81, 0.75], carcass: [0.88, 0.85, 0.80], oak: [0.76, 0.59, 0.40], frame: [0.09, 0.09, 0.10], led: [1.25, 0.92, 0.52] },
+    sage:     { facade: [0.58, 0.65, 0.55], carcass: [0.90, 0.89, 0.86], oak: [0.77, 0.59, 0.39], frame: [0.09, 0.09, 0.10], led: [1.25, 0.92, 0.52] },
+    graphite: { facade: [0.26, 0.28, 0.31], carcass: [0.86, 0.85, 0.83], oak: [0.54, 0.38, 0.25], frame: [0.06, 0.06, 0.07], led: [1.25, 0.92, 0.52] },
+  };
+  const LIGHTS = {
+    evening: { bg:[0.11,0.12,0.14], amb:[0.45,0.43,0.40], ledPower:1.0,  pos:[1.65,2.58,2.35, 0.85,2.62,0.95, 2.35,1.88,1.35, 4.15,2.18,2.70], col:[1.15,0.98,0.78, 0.98,0.86,0.70, 0.85,0.65,0.38, 1.05,0.88,0.65], rad:[4.8,2.8,1.6,3.8] },
+    day:     { bg:[0.82,0.84,0.85], amb:[0.68,0.69,0.70], ledPower:0.35, pos:[1.65,2.58,2.35, 0.85,2.62,0.95, 2.35,1.88,1.35, 4.15,2.18,2.70], col:[1.25,1.25,1.22, 1.02,1.02,0.98, 0.60,0.56,0.48, 1.15,1.15,1.12], rad:[6.0,3.4,1.6,4.5] },
+    night:   { bg:[0.06,0.07,0.08], amb:[0.17,0.17,0.19], ledPower:1.35, pos:[1.65,2.58,2.35, 0.85,2.62,0.95, 2.35,1.88,1.35, 4.15,2.18,2.70], col:[0.22,0.18,0.14, 0.72,0.54,0.34, 0.98,0.68,0.34, 0.92,0.70,0.42], rad:[3.5,2.4,2.0,3.2] },
+  };
+
+  // 3 independent sliding door positions (in meters, 0 .. 1.784)
+  const DOOR_PRESETS = {
+    closed:     [1.784, 0.892, 0.000], // D1 mirror right, D2 middle, D3 left
+    laundry:    [1.784, 1.784, 1.784], // ALL 3 stacked right -> 1784 mm open passage to laundry!
+    coats:      [0.866, 0.866, 0.000], // Right entrance coat zone (918 mm) wide open, laundry closed!
+    mirror_mid: [0.892, 1.784, 0.000], // Mirror centered, demonstrating full interchangeability
+  };
+
+  const state = {
+    style: 'cashmere', light: 'evening',
+    dTgt: [...DOOR_PRESETS.closed], dCur: [...DOOR_PRESETS.closed],
+    hideDoors: false, door237Target: 0, door237Cur: 0,
+    showOuter: true, dimMode: 'off', ceilAlpha: 1, ortho: false, tour: false, tourT: 0,
+  };
+
+  const cam = { yaw:-0.05, pitch:0.05, dist:3.55, tx:1.40, ty:1.32, tz:0.75, tYaw:-0.05, tPitch:0.05, tDist:3.55, tTx:1.40, tTy:1.32, tTz:0.75, fov:66, tFov:66 };
+  const PRESETS = {
+    entry:  { yaw:-0.05, pitch:0.04, dist:3.55, tx:1.40, ty:1.32, tz:0.72, fov:66, ortho:false, ceil:1 },
+    inside: { yaw: 0.14, pitch:0.08, dist:2.20, tx:0.92, ty:1.24, tz:0.70, fov:62, ortho:false, ceil:1, doors:'laundry' },
+    coats:  { yaw:-0.12, pitch:0.06, dist:2.35, tx:2.18, ty:1.25, tz:1.35, fov:60, ortho:false, ceil:1, doors:'coats' },
+    rack:   { yaw:-0.92, pitch:0.10, dist:1.80, tx:1.18, ty:1.18, tz:1.05, fov:58, ortho:false, ceil:1, doors:'laundry' },
+    outer:  { yaw: 1.42, pitch:0.06, dist:2.95, tx:3.32, ty:1.28, tz:2.12, fov:58, ortho:false, ceil:1 },
+    iso:    { yaw: 0.52, pitch:0.72, dist:5.75, tx:1.95, ty:0.95, tz:1.65, fov:44, ortho:false, ceil:0 },
+    plan:   { yaw: 0.00, pitch:1.55, dist:6.50, tx:1.90, ty:0.00, tz:1.75, fov:40, ortho:true,  ceil:0 },
+  };
+
+  function setDoorPreset(name) {
+    const p = DOOR_PRESETS[name]; if (!p) return;
+    state.dTgt = [...p]; state.hideDoors = false;
+    document.getElementById('btn-hide-doors').classList.remove('active');
+    document.querySelectorAll('[data-doorpreset]').forEach(b => b.classList.toggle('active', b.dataset.doorpreset === name));
+    syncSliders(p);
+  }
+  function syncSliders(arr) {
+    ['d1','d2','d3'].forEach((id, i) => {
+      const mm = Math.round(arr[i] * 1000);
+      document.getElementById('sl-' + id).value = mm;
+      document.getElementById('lbl-' + id).textContent = mm + ' мм';
+    });
+  }
+  function goPreset(name) {
+    stopTour();
+    const p = PRESETS[name]; if (!p) return;
+    cam.tYaw=p.yaw; cam.tPitch=p.pitch; cam.tDist=p.dist; cam.tTx=p.tx; cam.tTy=p.ty; cam.tTz=p.tz; cam.tFov=p.fov;
+    state.ortho = !!p.ortho; state.ceilAlpha = p.ceil;
+    document.getElementById('ceil-slider').value = p.ceil;
+    if (p.doors) setDoorPreset(p.doors);
+    if (name === 'outer') { state.showOuter = true; document.getElementById('btn-outer-tog').classList.add('active'); }
+    document.querySelectorAll('[data-cam]').forEach(b => b.classList.toggle('active', b.dataset.cam === name));
+  }
+
+  const TOUR_KEYS = [
+    { t: 0.0,  yaw:-0.05, pitch:0.04, dist:3.55, tx:1.40, ty:1.32, tz:0.72, fov:66, d:[1.784,0.892,0.000], d237:0, ceil:1, cap:'1/6 · Фасад v3 (2702 мм): 2× АКП 4 мм Кашемир + Зеркало 4 мм в пол, 0 мм порог' },
+    { t: 4.0,  yaw:-0.08, pitch:0.05, dist:3.20, tx:1.80, ty:1.28, tz:1.10, fov:64, d:[0.866,0.866,0.000], d237:0, ceil:1, cap:'2/6 · Повседневный режим: сдвинули 1 дверь влево — открыты куртки М4 (700 мм)' },
+    { t: 8.0,  yaw: 0.05, pitch:0.05, dist:3.25, tx:1.30, ty:1.26, tz:0.95, fov:64, d:[1.784,1.784,1.784], d237:0, ceil:1, cap:'3/6 · Все 3 двери уехали вправо в пакет 918 мм — проход к стиралке 1784 мм!' },
+    { t: 12.2, yaw: 0.16, pitch:0.08, dist:1.85, tx:0.72, ty:1.26, tz:0.50, fov:62, d:[1.784,1.784,1.784], d237:0, ceil:1, cap:'4/6 · Постирочная: высокая сушка 782–822 мм, 2 полки PUR, стеллаж 44 пары' },
+    { t: 16.5, yaw:-0.88, pitch:0.10, dist:1.75, tx:1.20, ty:1.18, tz:1.05, fov:60, d:[1.784,1.784,1.784], d237:0, ceil:1, cap:'5/6 · Стеллаж М3 (350×980, зазор 12 мм до трека) + штанга 869 мм' },
+    { t: 21.0, yaw: 0.54, pitch:0.72, dist:5.70, tx:1.95, ty:0.95, tz:1.65, fov:44, d:[1.784,1.784,1.784], d237:0.5, ceil:0, cap:'6/6 · Изометрия v3: 3-трек Modus Air Soft, глубина 650 мм (250 мм до выключателя)' },
+  ];
+  const TOUR_DUR = 21.0;
+  const lerp = (a,b,k) => a + (b-a)*k;
+  const smoothstep = t => t*t*(3-2*t);
+
+  const SHOE_COLS = [[0.18,0.18,0.19],[0.48,0.34,0.23],[0.89,0.89,0.87],[0.29,0.34,0.42],[0.67,0.58,0.46],[0.54,0.20,0.20],[0.16,0.21,0.32],[0.78,0.75,0.70],[0.36,0.27,0.21]];
+  const COAT_COLS = [[0.18,0.19,0.21],[0.43,0.45,0.48],[0.20,0.25,0.34],[0.76,0.61,0.28],[0.40,0.27,0.42],[0.72,0.64,0.52]];
+
+  let curVP = mat4Id();
+  function drawBox(x0,x1,y0,y1,z0,z1,col,opts={}){
+    const sx=Math.abs(x1-x0),sy=Math.abs(y1-y0),sz=Math.abs(z1-z0); if(sx<1e-4||sy<1e-4||sz<1e-4)return;
+    drawTBox(mat4TRS((x0+x1)/2,(y0+y1)/2,(z0+z1)/2,opts.ry||0,sx,sy,sz),col,opts);
+  }
+  function drawTBox(model,col,opts={}){
+    gl.uniformMatrix4fv(loc.uModel,false,model); gl.uniformMatrix4fv(loc.uMVP,false,curVP);
+    gl.uniform3fv(loc.uColor,col); gl.uniform3fv(loc.uEmissive,opts.emissive||[0,0,0]);
+    gl.uniform1f(loc.uRoughness,opts.rough??0.65); gl.uniform1f(loc.uMetal,opts.metal??0.0);
+    gl.uniform1f(loc.uAlpha,opts.alpha??1.0); gl.uniform1f(loc.uTexMode,opts.tex??0.0);
+    gl.drawArrays(gl.TRIANGLES,0,36);
+  }
+  function drawPair(x,z,y,col,tall=false,rot90=false){
+    const h = tall ? 0.39 : 0.095;
+    if(!rot90){ drawBox(x,x+0.27,y,y+h,z,z+0.09,col,{rough:0.72}); drawBox(x,x+0.27,y,y+h,z+0.10,z+0.19,col,{rough:0.72}); }
+    else { drawBox(x,x+0.09,y,y+h,z,z+0.26,col,{rough:0.72}); drawBox(x+0.10,x+0.19,y,y+h,z,z+0.26,col,{rough:0.72}); }
+  }
+
+  function renderScene() {
+    const st = STYLES[state.style];
+    const { W1, D1, XR, H, DOOR0, DOORW, DOORH, YEND, SWITCH_Z } = R;
+    const T = 0.14, t = 0.016, hCorp = 2.650;
+    const wallCol=[0.93,0.92,0.89], ceilCol=[0.96,0.96,0.94], floorCol=[0.78,0.65,0.49];
+    const oak=st.oak, carc=st.carcass, blk=st.frame, chrome=[0.80,0.82,0.84], ledGlow=st.led;
+
+    // Floor & Walls
+    drawBox(-T,XR+T,-0.04,0,-T,YEND,floorCol,{tex:2,rough:0.50});
+    drawBox(-T,0,0,H,-T,YEND,wallCol,{rough:0.92});
+    drawBox(0,W1,0,H,-T,0,wallCol,{rough:0.92});
+    drawBox(W1,XR+T,0,H,-T,D1,wallCol,{rough:0.92});
+    drawBox(XR,XR+T,0,H,D1,DOOR0,wallCol,{rough:0.92});
+    drawBox(XR,XR+T,DOORH,H,DOOR0,DOOR0+DOORW,wallCol,{rough:0.92});
+    drawBox(XR,XR+T,0,H,DOOR0+DOORW,YEND,wallCol,{rough:0.92});
+
+    // Entrance door 237
+    const steel=[0.22,0.24,0.26];
+    drawBox(XR-0.015,XR+T+0.01,0,DOORH,DOOR0,DOOR0+0.06,steel,{rough:0.45,metal:0.35});
+    drawBox(XR-0.015,XR+T+0.01,0,DOORH,DOOR0+DOORW-0.06,DOOR0+DOORW,steel,{rough:0.45,metal:0.35});
+    drawBox(XR-0.015,XR+T+0.01,DOORH-0.06,DOORH,DOOR0,DOOR0+DOORW,steel,{rough:0.45,metal:0.35});
+    const ang=state.door237Cur*1.48, leafW=DOORW-0.12, hx=XR+T*0.5, hz=DOOR0+DOORW-0.06;
+    const dx=Math.sin(ang)*(leafW*0.5), dz=-Math.cos(ang)*(leafW*0.5);
+    drawTBox(mat4TRS(hx+dx,(DOORH-0.06)*0.5,hz+dz,ang,0.055,DOORH-0.06,leafW),[0.21,0.23,0.25],{rough:0.48,metal:0.25});
+    drawTBox(mat4TRS(hx+dx-Math.cos(ang)*0.029,(DOORH-0.06)*0.5,hz+dz-Math.sin(ang)*0.029,ang,0.012,DOORH-0.10,leafW-0.04),[0.84,0.74,0.59],{rough:0.58});
+
+    // Black double switch/socket at EXACT 900 mm from right back wall (z = 1.969..2.119) -> 250 mm clear! NO wall mirror!
+    drawBox(XR-0.014, XR, 1.04, 1.12, SWITCH_Z, SWITCH_Z+0.15, [0.09,0.09,0.10], {rough:0.38});
+
+    // --- MODULE M1: Open Shoe Rack 451 × 530 × 2650 (x = 1.551..2.002, z = 1.069..1.599) ---
+    drawBox(W1, W1+t, 0, hCorp, D1, YI, carc, {rough:0.6});
+    drawBox(X_M1_1-t, X_M1_1, 0, hCorp, D1, YI, carc, {rough:0.6});
+    drawBox(W1+t, X_M1_1-t, 0, 0.096, D1, YI, carc);
+    drawBox(W1+t, X_M1_1-t, hCorp-t, hCorp, D1, YI, carc);
+    drawBox(W1+t, X_M1_1-t, 2.150, 2.166, D1, YI, carc);
+    drawBox(W1+t, X_M1_1-t, 2.394, 2.410, D1, YI-0.01, carc);
+    const m1Lvls = [0.096, 0.562, 1.028, 1.218, 1.408, 1.598, 1.788, 1.978];
+    m1Lvls.forEach((zy, li) => {
+      if (li > 0) drawBox(W1+t, X_M1_1-t, zy-t, zy, D1+0.008, YI-0.010, oak, {tex:1,rough:0.55});
+      const tall = li < 2;
+      drawPair(W1+t+0.05, D1+0.04, zy, SHOE_COLS[(li*2)%SHOE_COLS.length], tall, false);
+      drawPair(W1+t+0.05, D1+0.27, zy, SHOE_COLS[(li*2+1)%SHOE_COLS.length], tall, false);
+    });
+    drawBox(W1+t+0.004, W1+t+0.014, 0.14, 2.13, YI-0.025, YI-0.012, [1,0.94,0.82], {emissive:ledGlow});
+
+    // --- MODULE M4: Entry Outerwear Section 700 × 530 × 2650 (x = 2.002..2.702, longitudinal rod!) ---
+    drawBox(X_M1_1, X_M1_1+t, 0, hCorp, D1, YI, oak, {tex:1,rough:0.55});
+    drawBox(XR-t, XR, 0, hCorp, D1, YI, oak, {tex:1,rough:0.55});
+    drawBox(X_M1_1+t, XR-t, 0.02, 2.15, D1, D1+0.022, oak, {tex:4,rough:0.55}); // decorative oak slats
+    drawBox(X_M1_1+t, XR-t, 2.150, 2.166, D1, YI, carc);
+    drawBox(X_M1_1+t, XR-t, hCorp-t, hCorp, D1, YI, carc);
+    drawBox(X_M1_1+t, XR-t, 1.884, 1.900, D1, YI-0.02, oak, {tex:1});
+    // Longitudinal clothes rod (L=668 mm at y=1780, z=D1+0.265) + 5 coats!
+    drawBox(X_M1_1+t, XR-t, 1.772, 1.792, D1+0.255, D1+0.275, blk, {rough:0.35,metal:0.5});
+    for (let i=0; i<5; i++) {
+      const cx = X_M1_1 + 0.08 + i * 0.132;
+      drawBox(cx-0.048, cx+0.048, 0.68+(i%2)*0.12, 1.77, D1+0.06, D1+0.47, COAT_COLS[(i+1)%COAT_COLS.length], {rough:0.9});
+    }
+    // 2 shoe shelves below coats (6 pairs) + warm LED
+    drawBox(X_M1_1+t, XR-t, 0.024, 0.040, D1, D1+0.35, oak, {tex:1});
+    drawBox(X_M1_1+t, XR-t, 0.244, 0.260, D1, D1+0.35, oak, {tex:1});
+    [0.040, 0.260].forEach((zy, li) => {
+      for (let i=0; i<3; i++) drawPair(X_M1_1+0.03+i*0.21, D1+0.04, zy, SHOE_COLS[(li*3+i+2)%SHOE_COLS.length], false, true);
+    });
+    drawBox(X_M1_1+0.03, XR-0.03, 1.874, 1.884, D1+0.06, D1+0.085, [1,0.94,0.80], {emissive:ledGlow});
+    drawBox(X_M1_1+0.03, XR-0.03, 0.012, 0.024, D1+0.31, D1+0.335, [1,0.94,0.80], {emissive:ledGlow});
+    // Storage boxes on M4 mezzanine
+    drawBox(X_M1_1+0.06, XR-0.06, 2.166, 2.48, D1+0.08, D1+0.44, [0.84,0.81,0.75], {rough:0.88});
+
+    // --- MODULE M2: Walk-in Laundry & Wardrobe Back Wall 1551 × 600 ---
+    drawBox(0.650, 0.666, 0, 2.284, 0, 0.600, carc);
+    drawBox(0, t, 0.898, 2.284, 0, 0.600, carc);
+    drawBox(W1-t, W1, 0, 2.284, 0, 0.600, carc);
+    // Washer-dryer + 28 mm oak worktop
+    drawBox(0.03, 0.625, 0, 0.850, 0.03, 0.550, [0.96,0.96,0.96], {tex:6,rough:0.28});
+    drawBox(0, 0.650, 0.870, 0.898, 0, 0.600, oak, {tex:1,rough:0.52});
+    // High drying rods (1680 / 1720 -> 782-822 mm clear!)
+    [0.11, 0.24, 0.37, 0.50].forEach((rz, i) => {
+      const ry = (i % 2 === 0) ? 1.720 : 1.680;
+      drawBox(t, 0.650, ry-0.008, ry+0.008, rz-0.008, rz+0.008, chrome, {rough:0.22,metal:0.85});
+      if (i===1 || i===2) drawBox(0.10+i*0.12, 0.24+i*0.12, ry-0.34, ry, rz-0.01, rz+0.01, i===1?[0.90,0.89,0.86]:[0.58,0.68,0.78], {rough:0.9});
+    });
+    // 2 PUR oak shoe shelves above drying rods (1820, 2040)
+    [1.820, 2.040].forEach((zy, li) => {
+      drawBox(t, 0.650, zy-t, zy, 0, 0.590, oak, {tex:1,rough:0.55});
+      [0.03, 0.33].forEach((px, ci) => [0.05, 0.30].forEach((pz, ri) => drawPair(px, pz, zy, SHOE_COLS[(li*4+ci*2+ri+2)%SHOE_COLS.length], false, false)));
+    });
+    // Long clothes rail (869 mm) + 2 shoe shelves below
+    drawBox(0.666, W1-t, 1.772, 1.792, 0.29, 0.31, blk, {rough:0.3,metal:0.7});
+    drawBox(0.666, W1-t, 1.900, 1.916, 0, 0.590, oak, {tex:1});
+    for (let i=0; i<6; i++) {
+      const cx = 0.74 + i * 0.125;
+      drawBox(cx-0.048, cx+0.048, 0.66+(i%3)*0.09, 1.77, 0.10, 0.50, COAT_COLS[i%COAT_COLS.length], {rough:0.92});
+    }
+    drawBox(0.666, W1-t, 0.004, 0.020, 0, 0.350, oak, {tex:1});
+    drawBox(0.666, W1-t, 0.240, 0.256, 0, 0.350, oak, {tex:1});
+    [0.020, 0.256].forEach((zy, li) => { for (let i=0; i<3; i++) drawPair(0.71+i*0.25, 0.04, zy, SHOE_COLS[(li*3+i)%SHOE_COLS.length], false, true); });
+    // Continuous L-mezzanine at 2300 (y=0..600 + right wing y=600..1587)
+    drawBox(0, W1, 2.284, 2.300, 0, 0.600, oak, {tex:1});
+    drawBox(1.201, W1, 2.284, 2.300, 0.600, 1.587, oak, {tex:1});
+    drawBox(0.06, 0.58, 2.300, 2.58, 0.10, 0.48, [0.84,0.81,0.76], {rough:0.88});
+    drawBox(0.72, 1.12, 2.300, 2.56, 0.10, 0.48, [0.64,0.70,0.75], {rough:0.88});
+    drawBox(1.23, 1.52, 2.300, 2.55, 0.66, 1.08, [0.85,0.82,0.77], {rough:0.88});
+    drawBox(1.23, 1.52, 2.300, 2.55, 1.14, 1.54, [0.56,0.62,0.67], {rough:0.88});
+
+    // --- MODULE M3: Walk-in Shoe Rack 350 × 980 (y=0.607..1.587, 12 mm clearance to Track #3!) ---
+    [0.607, 1.089, 1.571].forEach(yz => drawBox(1.201, W1, 0, 2.284, yz, yz+t, carc));
+    for (let li=0; li<11; li++) {
+      const zy = 0.060 + li * 0.200;
+      drawBox(1.201, W1, zy, zy+t, 0.623, 1.089, oak, {tex:1,rough:0.55});
+      drawBox(1.201, W1, zy, zy+t, 1.105, 1.571, oak, {tex:1,rough:0.55});
+      [0.645, 0.870, 1.125, 1.350].forEach((pz, ki) => drawPair(1.235, pz, zy+t, SHOE_COLS[(li*4+ki)%SHOE_COLS.length], false, false));
+    }
+    drawBox(0.86, 0.96, H-0.032, H-0.012, 0.66, 1.54, [1,0.96,0.86], {emissive:[1.3,1.05,0.72]});
+    drawBox(1.202, 1.216, 0.08, 2.22, 1.555, 1.570, [1,0.94,0.82], {emissive:ledGlow});
+
+    // --- 3-TRACK TOP-HUNG CEILING RAIL MODUS AIR SOFT (ZERO FLOOR TRACK!) ---
+    // Matte black clip-on fascia + 3 MS 184 tracks directly anchored to concrete ceiling (H=2.728)
+    drawBox(0, XR, H-0.058, H, YF-0.012, YF, blk, {rough:0.35,metal:0.5}); // front clip-on black fascia
+    [YF-0.025, YF-0.064, YF-0.103].forEach(tz => {
+      drawBox(0, XR, H-0.024, H, tz-0.016, tz+0.016, [0.16,0.16,0.18], {rough:0.35,metal:0.6});
+    });
+
+    // --- 3 INTERCHANGEABLE SLIM-FRAME DOORS (918 × 2660 mm, MS 163 10 mm matte black frame) ---
+    if (!state.hideDoors) {
+      const zBot = 0.010, zTop = 0.010 + R.DOOR_H; // 10 mm floor clearance, ZERO floor rail!
+      const fw = 0.014; // slim black aluminum frame MS 163
+      const drawSlimDoor = (xa, zTrack, isMirror) => {
+        const xb = xa + R.DOOR_W;
+        // 4 sides of slim matte black aluminum frame
+        drawBox(xa, xa+fw, zBot, zTop, zTrack-0.015, zTrack+0.015, blk, {rough:0.32,metal:0.6});
+        drawBox(xb-fw, xb, zBot, zTop, zTrack-0.015, zTrack+0.015, blk, {rough:0.32,metal:0.6});
+        drawBox(xa+fw, xb-fw, zBot, zBot+fw, zTrack-0.015, zTrack+0.015, blk, {rough:0.32,metal:0.6});
+        drawBox(xa+fw, xb-fw, zTop-fw, zTop, zTrack-0.015, zTrack+0.015, blk, {rough:0.32,metal:0.6});
+        // 4 mm thin panel inside frame (Mirror 4 mm vs Matte Cashmere ACP 4 mm)
+        if (isMirror) {
+          drawBox(xa+fw, xb-fw, zBot+fw, zTop-fw, zTrack-0.004, zTrack+0.006, [0.82,0.85,0.88], {tex:7,rough:0.06,metal:0.94});
+        } else {
+          drawBox(xa+fw, xb-fw, zBot+fw, zTop-fw, zTrack-0.005, zTrack+0.005, st.facade, {rough:0.52,metal:0.04});
+        }
+      };
+      // Track #3 (rear): Door 3 ACP 4 mm
+      drawSlimDoor(state.dCur[2], YF - 0.102, false);
+      // Track #2 (middle): Door 2 ACP 4 mm
+      drawSlimDoor(state.dCur[1], YF - 0.063, false);
+      // Track #1 (front): Door 1 Mirror 4 mm (always visible in front even when all 3 stacked right!)
+      drawSlimDoor(state.dCur[0], YF - 0.024, true);
+    }
+
+    // --- OUTER ENTRANCE HALL 237 ---
+    if (state.showOuter) {
+      const ox0=XR+T, ox1=ox0+2.35, oz0=0.25, ozNiche=1.15, ozEnd=3.85;
+      const sageCol=[0.65,0.71,0.63], milkCol=[0.95,0.94,0.90], tileCol=[0.85,0.79,0.69];
+      drawBox(ox0,ox1,-0.04,0,oz0,ozEnd,tileCol,{tex:3,rough:0.42});
+      drawBox(ox0-0.005,ox0+0.015,0,H,ozNiche,DOOR0,sageCol,{rough:0.88});
+      drawBox(ox0-0.005,ox0+0.015,DOORH,H,DOOR0,DOOR0+DOORW,sageCol,{rough:0.88});
+      drawBox(ox0-0.005,ox0+0.015,0,H,DOOR0+DOORW,ozEnd,sageCol,{rough:0.88});
+      drawBox(ox0,ox0+0.35,0,H,ozEnd-0.48,ozEnd,sageCol,{rough:0.88});
+      drawBox(ox0-0.005,ox0+0.015,0,H,oz0,ozNiche,milkCol,{rough:0.88});
+      drawBox(ox0,ox0+1.15,0,H,oz0-0.08,oz0,milkCol,{rough:0.88});
+      drawBox(ox0,ox0+0.88,0,H,ozNiche-0.08,ozNiche,milkCol,{rough:0.88});
+      const sofaRed=[0.76,0.11,0.14], sz0=1.24, sz1=2.26;
+      drawBox(ox0+0.04,ox0+0.66,0.08,0.42,sz0,sz1,sofaRed,{rough:0.52});
+      drawBox(ox0+0.04,ox0+0.22,0.42,0.86,sz0,sz1,sofaRed,{rough:0.52});
+      drawBox(ox0+0.04,ox0+0.66,0,0.42,sz0,sz0+0.09,sofaRed,{rough:0.52});
+      drawBox(ox0+0.04,ox0+0.66,0,0.42,sz1-0.09,sz1,sofaRed,{rough:0.52});
+      const artZc=(sz0+sz1)*0.5;
+      drawBox(ox0+0.015,ox0+0.036,1.12,1.82,artZc-0.25,artZc+0.25,[0.10,0.10,0.11],{rough:0.35});
+      drawBox(ox0+0.036,ox0+0.042,1.14,1.80,artZc-0.23,artZc+0.23,[1,1,1],{tex:5,rough:0.85});
+      drawBox(ox0+0.015,ox0+0.062,1.98,2.06,artZc-0.20,artZc+0.20,[1,0.95,0.84],{emissive:[1.35,1.05,0.62]});
+    }
+
+    // Ceiling
+    if (state.ceilAlpha > 0.04) {
+      gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+      if (state.ceilAlpha < 0.99) gl.depthMask(false);
+      drawBox(-T,XR+T,H,H+0.04,-T,YEND,ceilCol,{rough:0.95,alpha:state.ceilAlpha});
+      if (state.showOuter) drawBox(XR+T,XR+T+2.35,H,H+0.04,0.25,YEND,ceilCol,{rough:0.95,alpha:state.ceilAlpha});
+      drawBox(1.56,1.84,H-0.025,H,2.22,2.50,[1,0.96,0.88],{emissive:[1.3,1.15,0.85],alpha:state.ceilAlpha});
+      gl.depthMask(true); gl.disable(gl.BLEND);
+    }
+  }
+
+  const DIMS_ROOM = [
+    { p:[0.775,2.62,0.08], t:'Ниша 1551 мм', cls:'room' },
+    { p:[1.551,2.62,0.535], t:'Уступ 1069', cls:'room' },
+    { p:[2.126,2.62,1.12], t:'Стена 1151 (итого 2702)', cls:'room' },
+    { p:[2.62,1.18,1.98], t:'Выключатель 900 (250 от шкафа)', cls:'room' },
+    { p:[2.62,2.62,2.05], t:'До двери 619 (стена 1269)', cls:'room' },
+    { p:[0.10,2.62,1.19], t:'Левая 2381', cls:'room' },
+    { p:[2.60,1.45,1.40], t:'H = 2728 (бетон)', cls:'room' },
+  ];
+  const DIMS_FURN = [
+    { p:[0.89,2.62,1.76], t:'3 трека Modus MS 184 (120 мм · 0 порог)', cls:'' },
+    { p:[2.24,1.35,1.76], t:'Зеркало 4 мм (918×2660 · трек 1)', cls:'' },
+    { p:[0.90,1.35,1.76], t:'2× АКП 4 мм Кашемир (~21 кг)', cls:'' },
+    { p:[0.32,0.98,0.58], t:'СМ 650 · сушка h782–822 · 2 полки PUR', cls:'' },
+    { p:[1.35,1.15,1.12], t:'М3 стеллаж 350×980 · 44 пар', cls:'' },
+    { p:[1.77,1.35,1.40], t:'М1 обувной 451×530', cls:'' },
+    { p:[2.35,1.75,1.40], t:'М4 куртки 700×530 (прод. штанга)', cls:'' },
+  ];
+
+  function updateLabels(vp, w, h) {
+    if (state.dimMode === 'off') { if (overlay.childElementCount) overlay.innerHTML = ''; return; }
+    const list = state.dimMode === 'room' ? DIMS_ROOM : DIMS_FURN;
+    while (overlay.childElementCount > list.length) overlay.lastChild.remove();
+    while (overlay.childElementCount < list.length) overlay.appendChild(document.createElement('div'));
+    list.forEach((item, idx) => {
+      const el = overlay.children[idx];
+      const [x,y,z] = item.p;
+      const cx=vp[0]*x+vp[4]*y+vp[8]*z+vp[12], cy=vp[1]*x+vp[5]*y+vp[9]*z+vp[13], cw=vp[3]*x+vp[7]*y+vp[11]*z+vp[15];
+      if (cw <= 0.1) { el.style.display = 'none'; return; }
+      const sx=(cx/cw*0.5+0.5)*w, sy=(1-(cy/cw*0.5+0.5))*h;
+      el.className = 'dim-badge ' + item.cls; el.textContent = item.t;
+      el.style.display = (sx>10 && sx<w-10 && sy>10 && sy<h-10) ? 'block' : 'none';
+      el.style.left = sx.toFixed(1)+'px'; el.style.top = sy.toFixed(1)+'px';
+    });
+  }
+
+  function resize(){
+    const dpr=Math.min(window.devicePixelRatio||1,2), w=stage.clientWidth, h=stage.clientHeight;
+    if(canvas.width!==Math.floor(w*dpr)||canvas.height!==Math.floor(h*dpr)){canvas.width=Math.floor(w*dpr);canvas.height=Math.floor(h*dpr);}
+    gl.viewport(0,0,canvas.width,canvas.height);
+  }
+  window.addEventListener('resize', resize);
+
+  let lastTs = performance.now();
+  function frame(ts) {
+    const dt = Math.min((ts-lastTs)/1000, 0.05); lastTs = ts; resize();
+    if (state.tour) {
+      state.tourT += dt;
+      if (state.tourT >= TOUR_DUR) { if (mediaRecorder && mediaRecorder.state==='recording') stopRecording(); state.tourT = 0; }
+      let k0=TOUR_KEYS[0], k1=TOUR_KEYS[TOUR_KEYS.length-1];
+      for (let i=0;i<TOUR_KEYS.length-1;i++) if (state.tourT>=TOUR_KEYS[i].t && state.tourT<=TOUR_KEYS[i+1].t){k0=TOUR_KEYS[i];k1=TOUR_KEYS[i+1];break;}
+      const f = smoothstep((state.tourT-k0.t)/Math.max(0.01,k1.t-k0.t));
+      cam.tYaw=lerp(k0.yaw,k1.yaw,f); cam.tPitch=lerp(k0.pitch,k1.pitch,f); cam.tDist=lerp(k0.dist,k1.dist,f);
+      cam.tTx=lerp(k0.tx,k1.tx,f); cam.tTy=lerp(k0.ty,k1.ty,f); cam.tTz=lerp(k0.tz,k1.tz,f); cam.tFov=lerp(k0.fov,k1.fov,f);
+      for(let i=0;i<3;i++) state.dTgt[i] = lerp(k0.d[i], k1.d[i], f);
+      syncSliders(state.dTgt);
+      state.door237Target=lerp(k0.d237,k1.d237,f); state.ceilAlpha=lerp(k0.ceil,k1.ceil,f); state.ortho=false;
+      const b=document.getElementById('tour-banner'); b.textContent=k0.cap; b.style.display='block';
+    }
+    const k = 1 - Math.exp(-8*dt), kd = 1 - Math.exp(-7*dt);
+    cam.yaw=lerp(cam.yaw,cam.tYaw,k); cam.pitch=lerp(cam.pitch,cam.tPitch,k); cam.dist=lerp(cam.dist,cam.tDist,k);
+    cam.tx=lerp(cam.tx,cam.tTx,k); cam.ty=lerp(cam.ty,cam.tTy,k); cam.tz=lerp(cam.tz,cam.tTz,k); cam.fov=lerp(cam.fov,cam.tFov,k);
+    for(let i=0;i<3;i++) state.dCur[i] = lerp(state.dCur[i], state.dTgt[i], kd);
+    state.door237Cur = lerp(state.door237Cur, state.door237Target, kd);
+
+    const aspect = canvas.width/Math.max(1,canvas.height), cp=Math.cos(cam.pitch), sp=Math.sin(cam.pitch);
+    const eye = [cam.tx+Math.sin(cam.yaw)*cp*cam.dist, cam.ty+sp*cam.dist, cam.tz+Math.cos(cam.yaw)*cp*cam.dist];
+    const view = mat4LookAt(eye, [cam.tx,cam.ty,cam.tz], Math.abs(cam.pitch)>1.5?[0,0,-1]:[0,1,0]);
+    const proj = state.ortho ? mat4Ortho(-3.2*aspect,3.2*aspect,-3.2,3.2,0.1,30) : mat4Persp(cam.fov,aspect,0.05,40);
+    curVP = mat4Mul(proj, view);
+
+    const lt = LIGHTS[state.light];
+    gl.clearColor(lt.bg[0],lt.bg[1],lt.bg[2],1); gl.enable(gl.DEPTH_TEST); gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+    gl.uniform3fv(loc.uCamPos,eye); gl.uniform3fv(loc.uAmbient,lt.amb); gl.uniform1f(loc.uLedPower,lt.ledPower);
+    gl.uniform3fv(loc.uLightPos,lt.pos); gl.uniform3fv(loc.uLightCol,lt.col); gl.uniform1fv(loc.uLightRad,lt.rad);
+    renderScene(); updateLabels(curVP, stage.clientWidth, stage.clientHeight);
+    requestAnimationFrame(frame);
+  }
+
+  let drag=null;
+  canvas.addEventListener('pointerdown', e => { stopTour(); canvas.setPointerCapture(e.pointerId); drag={x:e.clientX,y:e.clientY,pan:e.button===2||e.shiftKey}; });
+  canvas.addEventListener('contextmenu', e => e.preventDefault());
+  canvas.addEventListener('pointermove', e => {
+    if(!drag)return; const dx=e.clientX-drag.x, dy=e.clientY-drag.y; drag.x=e.clientX; drag.y=e.clientY;
+    if(drag.pan){const sc=cam.tDist*0.0014; cam.tTx-=Math.cos(cam.tYaw)*dx*sc; cam.tTz+=Math.sin(cam.tYaw)*dx*sc; cam.tTy+=dy*sc;}
+    else{cam.tYaw-=dx*0.0065; cam.tPitch=Math.max(-0.25,Math.min(1.52,cam.tPitch+dy*0.006)); state.ortho=false;}
+  });
+  canvas.addEventListener('pointerup', () => drag=null);
+  canvas.addEventListener('wheel', e => { e.preventDefault(); stopTour(); cam.tDist=Math.max(0.9,Math.min(9.5,cam.tDist*(1+e.deltaY*0.0012))); }, {passive:false});
+
+  function stopTour(){ if(!state.tour)return; state.tour=false; document.getElementById('btn-tour').textContent='▶ Кинотур 3D'; document.getElementById('tour-banner').style.display='none'; }
+  document.getElementById('btn-tour').addEventListener('click', () => {
+    if(state.tour){stopTour();return;}
+    state.hideDoors=false; document.getElementById('btn-hide-doors').classList.remove('active');
+    state.tour=true; state.tourT=0; document.getElementById('btn-tour').textContent='■ Стоп тур';
+  });
+
+  let mediaRecorder=null, recChunks=[];
+  function stopRecording(){ if(mediaRecorder && mediaRecorder.state==='recording') mediaRecorder.stop(); }
+  document.getElementById('btn-rec').addEventListener('click', () => {
+    const btn=document.getElementById('btn-rec');
+    if(mediaRecorder && mediaRecorder.state==='recording'){stopRecording();return;}
+    if(!canvas.captureStream || typeof MediaRecorder==='undefined'){alert('Откройте файл в Chrome для записи видео.');return;}
+    recChunks=[]; const stream=canvas.captureStream(30);
+    const mime=MediaRecorder.isTypeSupported('video/webm;codecs=vp9')?'video/webm;codecs=vp9':'video/webm';
+    mediaRecorder=new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:6000000});
+    mediaRecorder.ondataavailable=e=>{if(e.data.size)recChunks.push(e.data);};
+    mediaRecorder.onstop=()=>{btn.textContent='● Записать';btn.classList.remove('active');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(recChunks,{type:mime}));a.download='hallway-3d-v3.webm';a.click();};
+    state.hideDoors=false; state.tour=true; state.tourT=0; document.getElementById('btn-tour').textContent='■ Стоп тур';
+    mediaRecorder.start(); btn.innerHTML='<span class="rec-dot"></span>Запись…'; btn.classList.add('active');
+  });
+
+  document.querySelectorAll('[data-cam]').forEach(b => b.addEventListener('click', () => goPreset(b.dataset.cam)));
+  document.querySelectorAll('[data-doorpreset]').forEach(b => b.addEventListener('click', () => { stopTour(); setDoorPreset(b.dataset.doorpreset); }));
+  ['d1','d2','d3'].forEach((id, i) => {
+    document.getElementById('sl-' + id).addEventListener('input', e => {
+      stopTour(); state.hideDoors = false;
+      const mm = parseFloat(e.target.value);
+      state.dTgt[i] = mm / 1000;
+      document.getElementById('lbl-' + id).textContent = Math.round(mm) + ' мм';
+      document.querySelectorAll('[data-doorpreset]').forEach(b => b.classList.remove('active'));
+    });
+  });
+  document.querySelectorAll('[data-style]').forEach(b => b.addEventListener('click', () => { state.style=b.dataset.style; document.querySelectorAll('[data-style]').forEach(x=>x.classList.toggle('active',x===b)); }));
+  document.querySelectorAll('[data-light]').forEach(b => b.addEventListener('click', () => { state.light=b.dataset.light; document.querySelectorAll('[data-light]').forEach(x=>x.classList.toggle('active',x===b)); }));
+  document.querySelectorAll('[data-dim]').forEach(b => b.addEventListener('click', () => { state.dimMode=b.dataset.dim; document.querySelectorAll('[data-dim]').forEach(x=>x.classList.toggle('active',x===b)); }));
+  document.getElementById('btn-hide-doors').addEventListener('click', e => { stopTour(); state.hideDoors=!state.hideDoors; e.currentTarget.classList.toggle('active',state.hideDoors); });
+  document.getElementById('btn-door237').addEventListener('click', e => { stopTour(); state.door237Target=state.door237Target>0.5?0:1; e.currentTarget.classList.toggle('active',state.door237Target>0.5); });
+  document.getElementById('btn-outer-tog').addEventListener('click', e => { state.showOuter=!state.showOuter; e.currentTarget.classList.toggle('active',state.showOuter); });
+  document.getElementById('ceil-slider').addEventListener('input', e => { stopTour(); state.ceilAlpha=parseFloat(e.target.value); });
+
+  // Support URL hash for headless screenshots
+  if (location.hash === '#openview') {
+    goPreset('entry'); setDoorPreset('laundry'); state.dCur=[...DOOR_PRESETS.laundry];
+    cam.yaw=cam.tYaw; cam.pitch=cam.tPitch; cam.dist=cam.tDist; cam.tx=cam.tTx; cam.ty=cam.tTy; cam.tz=cam.tTz;
+  } else if (location.hash === '#laundry') {
+    goPreset('inside'); state.dCur=[...DOOR_PRESETS.laundry];
+    cam.yaw=cam.tYaw; cam.pitch=cam.tPitch; cam.dist=cam.tDist; cam.tx=cam.tTx; cam.ty=cam.tTy; cam.tz=cam.tTz;
+  } else { goPreset('entry'); }
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
