@@ -39,9 +39,17 @@
     cursor: pointer; transition: opacity .15s; white-space: nowrap;
   }
   .btn-accent:hover { opacity: 0.9; }
-  .viewport-wrap { position: relative; flex: 1; min-height: 0; overflow: hidden; background: #1b1e22; }
-  #gl { display: block; width: 100%; height: 100%; cursor: grab; }
+  .viewport-wrap { position: relative; flex: 1; min-height: 0; overflow: hidden; background: #1b1e22; touch-action: none; }
+  #gl { display: block; width: 100%; height: 100%; cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
   #gl:active { cursor: grabbing; }
+  .orbit-pad { position: absolute; right: 12px; bottom: 12px; display: grid; grid-template-columns: repeat(3, 34px); gap: 4px; z-index: 5; }
+  .orbit-btn {
+    width: 34px; height: 34px; border-radius: 8px; border: 1px solid rgba(255,255,255,.22);
+    background: rgba(18,20,24,.78); color: #f6e7c8; font-size: 14px; font-weight: 700;
+    cursor: pointer; display: flex; align-items: center; justify-content: center;
+    user-select: none; -webkit-user-select: none; touch-action: manipulation; backdrop-filter: blur(4px);
+  }
+  .orbit-btn:hover, .orbit-btn.active { background: #8a6234; color: #fff; border-color: #d9a86c; }
   #overlay { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
   .dim-badge {
     position: absolute; transform: translate(-50%, -50%); pointer-events: none;
@@ -108,7 +116,18 @@
     <div class="viewport-wrap" id="stage">
       <canvas id="gl"></canvas>
       <div id="overlay"></div>
-      <div class="hud-cap"><span id="hud-caption">ЛКМ — вращать · ПКМ / Shift+ЛКМ — сдвиг · Колесо — зум · Двигайте 2 двери ползунками справа</span></div>
+      <div class="hud-cap"><span id="hud-caption">1 палец / ЛКМ — крутить 3D · 2 пальца / колесо — зум · кнопки справа — поворот</span></div>
+      <div class="orbit-pad" aria-label="Управление поворотом 3D">
+        <button class="orbit-btn" data-orb="zoom_in" title="Приблизить">+</button>
+        <button class="orbit-btn" data-orb="up" title="Выше">▲</button>
+        <button class="orbit-btn" data-orb="zoom_out" title="Отдалить">−</button>
+        <button class="orbit-btn" data-orb="left" title="Повернуть влево">◀</button>
+        <button class="orbit-btn" id="btn-spin" title="Плавное вращение 360°">⟳</button>
+        <button class="orbit-btn" data-orb="right" title="Повернуть вправо">▶</button>
+        <div></div>
+        <button class="orbit-btn" data-orb="down" title="Ниже">▼</button>
+        <div></div>
+      </div>
       <div id="tour-banner" class="tour-ban">Кинотур…</div>
     </div>
   </div>
@@ -380,7 +399,7 @@
     style: 'cashmere', light: 'evening',
     dTgt: [...DOOR_PRESETS.closed], dCur: [...DOOR_PRESETS.closed],
     hideDoors: false, showLeftWall: false, door237Target: 0, door237Cur: 0,
-    showOuter: true, dimMode: 'off', ceilAlpha: 1, ortho: false, tour: false, tourT: 0,
+    showOuter: true, dimMode: 'off', ceilAlpha: 1, ortho: false, tour: false, tourT: 0, spin: false,
   };
 
   const cam = { yaw:-0.05, pitch:0.05, dist:3.55, tx:1.40, ty:1.32, tz:0.75, tYaw:-0.05, tPitch:0.05, tDist:3.55, tTx:1.40, tTy:1.32, tTz:0.75, fov:66, tFov:66 };
@@ -714,6 +733,7 @@
       const b=document.getElementById('tour-banner'); b.textContent=k0.cap; b.style.display='block';
     }
     const k = 1 - Math.exp(-8*dt), kd = 1 - Math.exp(-7*dt);
+    if (state.spin && !state.tour) { cam.tYaw += dt * 0.45; state.ortho = false; }
     cam.yaw=lerp(cam.yaw,cam.tYaw,k); cam.pitch=lerp(cam.pitch,cam.tPitch,k); cam.dist=lerp(cam.dist,cam.tDist,k);
     cam.tx=lerp(cam.tx,cam.tTx,k); cam.ty=lerp(cam.ty,cam.tTy,k); cam.tz=lerp(cam.tz,cam.tTz,k); cam.fov=lerp(cam.fov,cam.tFov,k);
     for(let i=0;i<2;i++) state.dCur[i] = lerp(state.dCur[i], state.dTgt[i], kd);
@@ -733,16 +753,91 @@
     requestAnimationFrame(frame);
   }
 
-  let drag=null;
-  canvas.addEventListener('pointerdown', e => { stopTour(); canvas.setPointerCapture(e.pointerId); drag={x:e.clientX,y:e.clientY,pan:e.button===2||e.shiftKey}; });
+  // Full multi-touch + mouse + trackpad 3D orbit controller (iPad / iPhone / Mac)
+  const ptrs = new Map();
+  let lastPinchDist = null, lastMid = null;
+  function stopSpin(){ if(!state.spin)return; state.spin=false; const b=document.getElementById('btn-spin'); if(b)b.classList.remove('active'); }
+  canvas.addEventListener('touchstart', e => e.preventDefault(), {passive:false});
+  canvas.addEventListener('touchmove', e => e.preventDefault(), {passive:false});
   canvas.addEventListener('contextmenu', e => e.preventDefault());
-  canvas.addEventListener('pointermove', e => {
-    if(!drag)return; const dx=e.clientX-drag.x, dy=e.clientY-drag.y; drag.x=e.clientX; drag.y=e.clientY;
-    if(drag.pan){const sc=cam.tDist*0.0014; cam.tTx-=Math.cos(cam.tYaw)*dx*sc; cam.tTz+=Math.sin(cam.tYaw)*dx*sc; cam.tTy+=dy*sc;}
-    else{cam.tYaw-=dx*0.0065; cam.tPitch=Math.max(-0.25,Math.min(1.52,cam.tPitch+dy*0.006)); state.ortho=false;}
+  canvas.addEventListener('pointerdown', e => {
+    e.preventDefault(); stopTour(); stopSpin();
+    try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
+    ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY, pan: e.button === 2 || e.shiftKey });
+    if (ptrs.size === 2) {
+      const [a, b] = [...ptrs.values()];
+      lastPinchDist = Math.hypot(b.x - a.x, b.y - a.y);
+      lastMid = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+    }
   });
-  canvas.addEventListener('pointerup', () => drag=null);
-  canvas.addEventListener('wheel', e => { e.preventDefault(); stopTour(); cam.tDist=Math.max(0.9,Math.min(9.5,cam.tDist*(1+e.deltaY*0.0012))); }, {passive:false});
+  canvas.addEventListener('pointermove', e => {
+    const prev = ptrs.get(e.pointerId);
+    if (!prev) return;
+    e.preventDefault();
+    const dx = e.clientX - prev.x, dy = e.clientY - prev.y;
+    prev.x = e.clientX; prev.y = e.clientY;
+    if (ptrs.size === 1) {
+      if (prev.pan) {
+        const sc = cam.tDist * 0.0014;
+        cam.tTx -= Math.cos(cam.tYaw) * dx * sc; cam.tTz += Math.sin(cam.tYaw) * dx * sc; cam.tTy += dy * sc;
+      } else {
+        cam.tYaw -= dx * 0.0075;
+        cam.tPitch = Math.max(-0.25, Math.min(1.52, cam.tPitch + dy * 0.0065));
+        state.ortho = false;
+      }
+    } else if (ptrs.size === 2) {
+      const [a, b] = [...ptrs.values()];
+      const dist = Math.hypot(b.x - a.x, b.y - a.y);
+      const mid = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+      if (lastPinchDist && dist > 10) {
+        cam.tDist = Math.max(0.9, Math.min(9.5, cam.tDist * (lastPinchDist / dist)));
+      }
+      if (lastMid) {
+        const mdx = mid.x - lastMid.x, mdy = mid.y - lastMid.y, sc = cam.tDist * 0.0013;
+        cam.tTx -= Math.cos(cam.tYaw) * mdx * sc; cam.tTz += Math.sin(cam.tYaw) * mdx * sc; cam.tTy += mdy * sc;
+      }
+      lastPinchDist = dist; lastMid = mid;
+    }
+  });
+  const endPtr = e => { ptrs.delete(e.pointerId); if (ptrs.size < 2) { lastPinchDist = null; lastMid = null; } };
+  canvas.addEventListener('pointerup', endPtr);
+  canvas.addEventListener('pointercancel', endPtr);
+  canvas.addEventListener('wheel', e => {
+    e.preventDefault(); stopTour(); stopSpin();
+    if (e.ctrlKey) {
+      // Mac trackpad pinch-to-zoom
+      cam.tDist = Math.max(0.9, Math.min(9.5, cam.tDist * (1 + e.deltaY * 0.008)));
+    } else if (Math.abs(e.deltaX) > Math.abs(e.deltaY) * 0.6 && Math.abs(e.deltaX) > 1) {
+      // Mac trackpad two-finger horizontal swipe -> smooth 3D rotation!
+      cam.tYaw -= e.deltaX * 0.006; state.ortho = false;
+    } else {
+      cam.tDist = Math.max(0.9, Math.min(9.5, cam.tDist * (1 + e.deltaY * 0.0014)));
+    }
+  }, {passive:false});
+
+  // On-screen orbit pad buttons (tap or press-and-hold on iPad / iPhone / Mac)
+  let holdTimer = null;
+  function stepOrb(dir) {
+    stopTour(); stopSpin();
+    if (dir === 'left') { cam.tYaw += 0.28; state.ortho = false; }
+    else if (dir === 'right') { cam.tYaw -= 0.28; state.ortho = false; }
+    else if (dir === 'up') { cam.tPitch = Math.min(1.50, cam.tPitch + 0.18); state.ortho = false; }
+    else if (dir === 'down') { cam.tPitch = Math.max(-0.20, cam.tPitch - 0.18); state.ortho = false; }
+    else if (dir === 'zoom_in') { cam.tDist = Math.max(0.9, cam.tDist * 0.84); }
+    else if (dir === 'zoom_out') { cam.tDist = Math.min(9.5, cam.tDist * 1.18); }
+  }
+  document.querySelectorAll('[data-orb]').forEach(btn => {
+    const startHold = e => { e.preventDefault(); stepOrb(btn.dataset.orb); clearInterval(holdTimer); holdTimer = setInterval(() => stepOrb(btn.dataset.orb), 120); };
+    const stopHold = () => { clearInterval(holdTimer); holdTimer = null; };
+    btn.addEventListener('pointerdown', startHold);
+    btn.addEventListener('pointerup', stopHold);
+    btn.addEventListener('pointerleave', stopHold);
+    btn.addEventListener('pointercancel', stopHold);
+  });
+  document.getElementById('btn-spin').addEventListener('click', e => {
+    stopTour(); state.spin = !state.spin;
+    e.currentTarget.classList.toggle('active', state.spin);
+  });
 
   function stopTour(){ if(!state.tour)return; state.tour=false; document.getElementById('btn-tour').textContent='▶ Кинотур 3D'; document.getElementById('tour-banner').style.display='none'; }
   document.getElementById('btn-tour').addEventListener('click', () => {
