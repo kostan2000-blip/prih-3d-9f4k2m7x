@@ -94,6 +94,7 @@
         <button class="btn-pill" data-doorpreset="laundry">Обе вправо · Прачечная (1341)</button>
         <button class="btn-pill" data-doorpreset="coats">Обе влево · Шкаф у входа (100%)</button>
         <button id="btn-hide-doors" class="btn-pill">Скрыть двери</button>
+        <button id="btn-leftwall" class="btn-pill" title="Показать/скрыть глухую левую стену">Глухая стена</button>
         <button id="btn-door237" class="btn-pill">Входная дверь</button>
       </div>
       <div class="grp">
@@ -378,7 +379,7 @@
   const state = {
     style: 'cashmere', light: 'evening',
     dTgt: [...DOOR_PRESETS.closed], dCur: [...DOOR_PRESETS.closed],
-    hideDoors: false, door237Target: 0, door237Cur: 0,
+    hideDoors: false, showLeftWall: false, door237Target: 0, door237Cur: 0,
     showOuter: true, dimMode: 'off', ceilAlpha: 1, ortho: false, tour: false, tourT: 0,
   };
 
@@ -451,7 +452,7 @@
     else { drawBox(x,x+0.085,y,y+h,z,z+0.25,col,{rough:0.72}); drawBox(x+0.095,x+0.18,y,y+h,z,z+0.25,col,{rough:0.72}); }
   }
 
-  function renderScene() {
+  function renderScene(eye) {
     const st = STYLES[state.style];
     const { W1, D1, XR, H, DOOR0, DOORW, DOORH, YEND, SWITCH_Z, MEZZ_BOT, MEZZ_TOP, M14_ANTR } = R;
     const T = 0.14, t = 0.016, hCorp = 2.650;
@@ -459,14 +460,23 @@
     const oak=st.oak, carc=st.carcass, blk=st.frame, chrome=[0.80,0.82,0.84], ledGlow=st.led;
     const blueBox=[0.18,0.34,0.58], blueLid=[0.13,0.26,0.48], neutBox=[0.84,0.81,0.75];
 
-    // Floor & Walls
+    // Floor & Smart Cutaway Walls (left blank wall removed by default so orbiting never gets blocked!)
     drawBox(-T,XR+T,-0.04,0,-T,YEND,floorCol,{tex:2,rough:0.50});
-    drawBox(-T,0,0,H,-T,YEND,wallCol,{rough:0.92});
-    drawBox(0,W1,0,H,-T,0,wallCol,{rough:0.92});
-    drawBox(W1,XR+T,0,H,-T,D1,wallCol,{rough:0.92});
-    drawBox(XR,XR+T,0,H,D1,DOOR0,wallCol,{rough:0.92});
-    drawBox(XR,XR+T,DOORH,H,DOOR0,DOOR0+DOORW,wallCol,{rough:0.92});
-    drawBox(XR,XR+T,0,H,DOOR0+DOORW,YEND,wallCol,{rough:0.92});
+    if (state.showLeftWall && (!eye || eye[0] > 0.05)) {
+      drawBox(-T,0,0,H,-T,YEND,wallCol,{rough:0.92});
+    } else {
+      // Clean 7 cm floor plinth strip marking left wall boundary without blocking any 3D angle
+      drawBox(-0.04,0,0,0.07,-T,YEND,[0.86,0.84,0.80],{rough:0.85});
+    }
+    if (!eye || eye[2] > -0.05) {
+      drawBox(0,W1,0,H,-T,0,wallCol,{rough:0.92});
+      drawBox(W1,XR+T,0,H,-T,D1,wallCol,{rough:0.92});
+    }
+    if (state.showOuter || !eye || eye[0] < XR + 0.05) {
+      drawBox(XR,XR+T,0,H,D1,DOOR0,wallCol,{rough:0.92});
+      drawBox(XR,XR+T,DOORH,H,DOOR0,DOOR0+DOORW,wallCol,{rough:0.92});
+      drawBox(XR,XR+T,0,H,DOOR0+DOORW,YEND,wallCol,{rough:0.92});
+    }
 
     // Entrance door 237
     const steel=[0.22,0.24,0.26];
@@ -719,7 +729,7 @@
     gl.clearColor(lt.bg[0],lt.bg[1],lt.bg[2],1); gl.enable(gl.DEPTH_TEST); gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
     gl.uniform3fv(loc.uCamPos,eye); gl.uniform3fv(loc.uAmbient,lt.amb); gl.uniform1f(loc.uLedPower,lt.ledPower);
     gl.uniform3fv(loc.uLightPos,lt.pos); gl.uniform3fv(loc.uLightCol,lt.col); gl.uniform1fv(loc.uLightRad,lt.rad);
-    renderScene(); updateLabels(curVP, stage.clientWidth, stage.clientHeight);
+    renderScene(eye); updateLabels(curVP, stage.clientWidth, stage.clientHeight);
     requestAnimationFrame(frame);
   }
 
@@ -771,6 +781,7 @@
   document.querySelectorAll('[data-light]').forEach(b => b.addEventListener('click', () => { state.light=b.dataset.light; document.querySelectorAll('[data-light]').forEach(x=>x.classList.toggle('active',x===b)); }));
   document.querySelectorAll('[data-dim]').forEach(b => b.addEventListener('click', () => { state.dimMode=b.dataset.dim; document.querySelectorAll('[data-dim]').forEach(x=>x.classList.toggle('active',x===b)); }));
   document.getElementById('btn-hide-doors').addEventListener('click', e => { stopTour(); state.hideDoors=!state.hideDoors; e.currentTarget.classList.toggle('active',state.hideDoors); });
+  document.getElementById('btn-leftwall').addEventListener('click', e => { state.showLeftWall=!state.showLeftWall; e.currentTarget.classList.toggle('active',state.showLeftWall); });
   document.getElementById('btn-door237').addEventListener('click', e => { stopTour(); state.door237Target=state.door237Target>0.5?0:1; e.currentTarget.classList.toggle('active',state.door237Target>0.5); });
   document.getElementById('btn-outer-tog').addEventListener('click', e => { state.showOuter=!state.showOuter; e.currentTarget.classList.toggle('active',state.showOuter); });
   document.getElementById('ceil-slider').addEventListener('input', e => { stopTour(); state.ceilAlpha=parseFloat(e.target.value); });
@@ -780,8 +791,8 @@
     goPreset('entry'); setDoorPreset('laundry'); state.dCur=[...DOOR_PRESETS.laundry];
     cam.yaw=cam.tYaw; cam.pitch=cam.tPitch; cam.dist=cam.tDist; cam.tx=cam.tTx; cam.ty=cam.tTy; cam.tz=cam.tTz;
   } else if (location.hash === '#iso') {
-    goPreset('iso'); setDoorPreset('laundry'); state.dCur=[...DOOR_PRESETS.laundry]; state.showOuter=false; state.ceilAlpha=0;
-    cam.yaw=0.48; cam.tYaw=0.48; cam.pitch=0.68; cam.tPitch=0.68; cam.dist=4.7; cam.tDist=4.7; cam.tx=1.35; cam.tTx=1.35; cam.ty=1.05; cam.tTy=1.05; cam.tz=1.20; cam.tTz=1.20;
+    goPreset('iso'); state.hideDoors=true; state.showOuter=false; state.ceilAlpha=0; state.light='day';
+    cam.yaw=-0.38; cam.tYaw=-0.38; cam.pitch=0.62; cam.tPitch=0.62; cam.dist=5.15; cam.tDist=5.15; cam.tx=1.32; cam.tTx=1.32; cam.ty=1.18; cam.tTy=1.18; cam.tz=1.05; cam.tTz=1.05;
     document.querySelector('.scroll-rail').style.display='none';
     document.querySelector('.studio-grid').style.gridTemplateColumns='1fr';
     document.querySelectorAll('.bar').forEach(b=>b.style.display='none');
